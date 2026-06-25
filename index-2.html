@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Наши адреса</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      background: #f5f5f5;
+    }
+    #header {
+      padding: 16px;
+      background: #fff;
+      border-bottom: 1px solid #e7e8ec;
+      font-size: 18px;
+      font-weight: 600;
+      color: #2c2d2e;
+    }
+    #map {
+      width: 100%;
+      height: 320px;
+    }
+    #list {
+      padding: 8px 16px;
+    }
+    .address-item {
+      background: #fff;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin: 10px 0;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .address-item:active {
+      background: #f0f0f0;
+    }
+    .address-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #2c2d2e;
+      margin-bottom: 4px;
+    }
+    .address-sub {
+      font-size: 13px;
+      color: #818c99;
+    }
+    #loading {
+      text-align: center;
+      padding: 40px;
+      color: #818c99;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="header">Наши адреса</div>
+  <div id="map"><div id="loading">Загрузка карты…</div></div>
+  <div id="list"></div>
+
+  <!-- ЗАМЕНИТЕ YOUR_API_KEY НА СВОЙ КЛЮЧ ЯНДЕКС КАРТ -->
+  <script src="https://api-maps.yandex.ru/2.1/?apikey=92bac279-80aa-4348-9c04-631fdc687b25&lang=ru_RU" type="text/javascript"></script>
+  <script type="text/javascript">
+
+    // === СПИСОК АДРЕСОВ — отредактируйте здесь ===
+    // Просто впишите точный текстовый адрес в поле "query" — координаты найдутся автоматически.
+    var addresses = [
+      {
+        title: "Полевая Сабировская улица д. 52",
+        subtitle: "Филиал «Сабировская»",
+        query: "Санкт-Петербург, Полевая Сабировская улица, 52"
+      },
+      {
+        title: "проспект Маршала Блюхера 6к3",
+        subtitle: "ФУТБОЛЬНЫЙ ЦЕНТР «2020»",
+        query: "Санкт-Петербург, проспект Маршала Блюхера, 6к3"
+      }
+    ];
+
+    function initMap() {
+      document.getElementById('loading').remove();
+
+      var myMap = new ymaps.Map("map", {
+        center: [59.95, 30.32], // временный центр (Санкт-Петербург), сдвинется после геокодирования
+        zoom: 11,
+        controls: ['zoomControl']
+      });
+
+      var listEl = document.getElementById('list');
+      var geocodedCount = 0;
+
+      addresses.forEach(function (addr, index) {
+        // Геокодер ищет координаты по текстовому адресу
+        ymaps.geocode(addr.query, { results: 1 }).then(function (res) {
+          var firstGeoObject = res.geoObjects.get(0);
+
+          if (firstGeoObject) {
+            var coords = firstGeoObject.geometry.getCoordinates();
+            addr.coords = coords;
+
+            var placemark = new ymaps.Placemark(coords, {
+              balloonContentHeader: addr.title,
+              balloonContentBody: addr.subtitle,
+              hintContent: addr.title
+            }, {
+              preset: 'islands#redDotIcon'
+            });
+            myMap.geoObjects.add(placemark);
+          } else {
+            console.warn('Адрес не найден:', addr.query);
+          }
+
+          geocodedCount++;
+          if (geocodedCount === addresses.length) {
+            // Когда все метки найдены — подгоняем масштаб карты под все точки
+            if (myMap.geoObjects.getLength() > 0) {
+              myMap.setBounds(myMap.geoObjects.getBounds(), { checkZoomRange: true, zoomMargin: 40 });
+            }
+          }
+        });
+
+        // Список адресов под картой — рисуем сразу, не дожидаясь геокодирования
+        var item = document.createElement('div');
+        item.className = 'address-item';
+        item.innerHTML =
+          '<div class="address-title">' + addr.title + '</div>' +
+          '<div class="address-sub">' + addr.subtitle + '</div>';
+        item.onclick = function () {
+          if (addr.coords) {
+            myMap.setCenter(addr.coords, 16);
+          }
+        };
+        listEl.appendChild(item);
+      });
+    }
+
+    ymaps.ready(initMap);
+  </script>
+</body>
+</html>
